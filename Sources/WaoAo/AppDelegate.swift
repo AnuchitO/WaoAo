@@ -236,23 +236,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         header.isEnabled = false
         menu.addItem(header)
 
-        let keyInfo = NSMenuItem(
-            title: "Key events seen: \(hotKey.eventCount) (last key code \(hotKey.lastKeyCode))",
+        // The keys that are picked right now, shown plainly at the top.
+        var picked = TalkKey.allCases.filter { enabledKeys.contains($0) }.map { KeyNames.name(for: $0.keyCode) }
+        picked += customCodes.map { KeyNames.name(for: $0) }
+        let pickedItem = NSMenuItem(
+            title: picked.isEmpty ? "Talk key: none picked (see Talk keys)" : "Hold to talk:  " + picked.joined(separator: "  •  "),
             action: nil, keyEquivalent: "")
-        keyInfo.isEnabled = false
-        menu.addItem(keyInfo)
-        let axItem = NSMenuItem(
-            title: TextInserter.isAllowed
-                ? "Accessibility: allowed ✓ (typing works)"
-                : "Accessibility: NOT allowed — click to fix",
-            action: TextInserter.isAllowed ? nil : #selector(fixAccessibility),
-            keyEquivalent: "")
-        axItem.target = self
-        axItem.isEnabled = !TextInserter.isAllowed
-        menu.addItem(axItem)
-        let debugItem = NSMenuItem(title: "Last run: \(debugLine)", action: nil, keyEquivalent: "")
-        debugItem.isEnabled = false
-        menu.addItem(debugItem)
+        pickedItem.isEnabled = false
+        menu.addItem(pickedItem)
+
+        // Only shout about Accessibility when something is wrong.
+        if !TextInserter.isAllowed {
+            let axItem = NSMenuItem(title: "⚠︎ Accessibility is off, click to fix", action: #selector(fixAccessibility), keyEquivalent: "")
+            axItem.target = self
+            menu.addItem(axItem)
+        }
+
+        // Technical details live in their own submenu so the main menu stays clean.
+        let diagItem = NSMenuItem(title: "Diagnostics", action: nil, keyEquivalent: "")
+        let diagMenu = NSMenu()
+        for line in [
+            "Key events seen: \(hotKey.eventCount) (last key code \(hotKey.lastKeyCode))",
+            TextInserter.isAllowed ? "Accessibility: allowed ✓" : "Accessibility: NOT allowed",
+            "Last run: \(debugLine)"
+        ] {
+            let item = NSMenuItem(title: line, action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            diagMenu.addItem(item)
+        }
+        diagItem.submenu = diagMenu
+        menu.addItem(diagItem)
         menu.addItem(.separator())
 
         let toggleTitle = session == nil ? "▶︎ Start dictating (click again to stop)" : "■ Stop and type"
@@ -278,7 +291,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
-        let keysItem = NSMenuItem(title: "Talk keys", action: nil, keyEquivalent: "")
+        let keysItem = NSMenuItem(title: "Change talk keys…", action: nil, keyEquivalent: "")
         let keysMenu = NSMenu()
         for key in TalkKey.allCases {
             let item = NSMenuItem(title: key.title, action: #selector(toggleKey(_:)), keyEquivalent: "")
