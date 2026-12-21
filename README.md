@@ -63,6 +63,5 @@ The Kinesis can't send the Globe/Fn key, so give it an ordinary key instead:
 
 ## Icon
 
-A glowing LED equalizer: nine columns of pixels that read as a sound waveform, whose silhouette is a stepped mudmee (Isan ikat) diamond.
-The colours run from gold at the centre to red at the edge on deep indigo, the colours of Isan cloth.
+A voice waveform in light-to-dark green, with a thin stepped zigzag along the base that echoes Isan ikat weaving.
 Source: `assets/icon.svg`. Regenerate it with `python3 assets/make_icon.py` (the PNG needs `rsvg-convert`, the `.icns` needs Pillow).
