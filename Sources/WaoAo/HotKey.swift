@@ -43,6 +43,10 @@ final class HotKeyMonitor {
     var onPress: (() -> Void)?
     var onRelease: (() -> Void)?
     var enabledKeys: Set<TalkKey> = [.fn, .rightOption]
+    /// Any extra keys the user recorded (virtual key codes).
+    var customCodes: Set<Int64> = []
+    /// When set, the next key pressed is reported here instead of starting dictation.
+    var recorder: ((Int64) -> Void)?
 
     /// Diagnostics: how many raw key events the tap has seen, and the last key code.
     private(set) var eventCount = 0
@@ -50,7 +54,9 @@ final class HotKeyMonitor {
 
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
-    private var heldKeys: Set<TalkKey> = []
+    private var heldKeys: Set<Int64> = []
+
+    private var activeCodes: Set<Int64> { Set(enabledKeys.map(\.keyCode)).union(customCodes) }
 
     var isRunning: Bool { tap != nil }
 
@@ -103,27 +109,30 @@ final class HotKeyMonitor {
 
         switch type {
         case .flagsChanged:
-            guard let key = TalkKey.allCases.first(where: { $0.keyCode == code }),
-                  enabledKeys.contains(key) else { return }
-            let flag: CGEventFlags
-            switch key {
-            case .fn:           flag = .maskSecondaryFn
-            case .rightOption:  flag = .maskAlternate
-            case .rightCommand: flag = .maskCommand
-            case .rightControl: flag = .maskControl
-            default: return
+            guard let flag = KeyNames.modifierFlag(for: code) else { return }
+            let down = event.flags.contains(flag)
+            if down, let recorder {
+                self.recorder = nil
+                DispatchQueue.main.async { recorder(code) }
+                return
             }
-            transition(key, down: event.flags.contains(flag))
+            guard activeCodes.contains(code) else { return }
+            transition(code, down: down)
 
         case .keyDown:
+            if let recorder {
+                self.recorder = nil
+                DispatchQueue.main.async { recorder(code) }
+                return
+            }
             guard event.getIntegerValueField(.keyboardEventAutorepeat) == 0 else { return }
-            if let key = functionKey(for: code), enabledKeys.contains(key) {
-                transition(key, down: true)
+            if KeyNames.modifierFlag(for: code) == nil, activeCodes.contains(code) {
+                transition(code, down: true)
             }
 
         case .keyUp:
-            if let key = functionKey(for: code), enabledKeys.contains(key) {
-                transition(key, down: false)
+            if KeyNames.modifierFlag(for: code) == nil, activeCodes.contains(code) {
+                transition(code, down: false)
             }
 
         default:
@@ -131,11 +140,7 @@ final class HotKeyMonitor {
         }
     }
 
-    private func functionKey(for code: Int64) -> TalkKey? {
-        [TalkKey.f13, .f14, .f15].first { $0.keyCode == code }
-    }
-
-    private func transition(_ key: TalkKey, down: Bool) {
+    private func transition(_ key: Int64, down: Bool) {
         if down {
             let wasIdle = heldKeys.isEmpty
             heldKeys.insert(key)
@@ -144,5 +149,36 @@ final class HotKeyMonitor {
             guard heldKeys.remove(key) != nil else { return }
             if heldKeys.isEmpty { DispatchQueue.main.async { [weak self] in self?.onRelease?() } }
         }
+    }
+}
+
+
+/// Names and modifier info for any key code, used for custom talk keys.
+enum KeyNames {
+    /// Modifier keys arrive as flagsChanged; this says which flag shows "down".
+    static func modifierFlag(for code: Int64) -> CGEventFlags? {
+        switch code {
+        case 63: return .maskSecondaryFn
+        case 54, 55: return .maskCommand
+        case 56, 60: return .maskShift
+        case 58, 61: return .maskAlternate
+        case 59, 62: return .maskControl
+        default: return nil   // Caps Lock (57) only toggles, so it can't be "held"
+        }
+    }
+
+    static func name(for code: Int64) -> String {
+        let names: [Int64: String] = [
+            63: "Fn / Globe", 54: "Right Command ⌘", 55: "Left Command ⌘", 56: "Left Shift ⇧", 60: "Right Shift ⇧",
+            58: "Left Option ⌥", 61: "Right Option ⌥", 59: "Left Control ⌃", 62: "Right Control ⌃",
+            49: "Space", 36: "Return", 48: "Tab", 51: "Delete", 53: "Esc", 117: "Forward Delete",
+            123: "Left Arrow", 124: "Right Arrow", 125: "Down Arrow", 126: "Up Arrow",
+            115: "Home", 119: "End", 116: "Page Up", 121: "Page Down",
+            122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6", 98: "F7", 100: "F8",
+            101: "F9", 109: "F10", 103: "F11", 111: "F12", 105: "F13", 107: "F14", 113: "F15",
+            106: "F16", 64: "F17", 79: "F18", 80: "F19", 90: "F20",
+            50: "` (backtick)", 10: "§ (ISO key)", 27: "-", 24: "=", 33: "[", 30: "]", 42: "\\", 41: ";", 39: "'", 43: ",", 47: ".", 44: "/"
+        ]
+        return names[code] ?? "Key code \(code)"
     }
 }

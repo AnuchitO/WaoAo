@@ -75,6 +75,10 @@ Two plain text files in `~/Library/Application Support/WaoAo/` (open them from t
 
 Edits are picked up the next time you talk. The menu also has **Use Apple servers**, which can be more accurate for English but sends your audio to Apple.
 
+### Pick your own talk key
+
+Menu > Talk keys > **Add my own key…**, then press the key you want (modifier keys, F-keys, any key). Hold it to talk. Click a custom key in the list to remove it. WaoAo only listens, it never blocks a key, so a normal key (like a letter) still types its character: pick a modifier or F-key for the cleanest result.
+
 ### It learns by itself
 
 You don't have to maintain anything. WaoAo:

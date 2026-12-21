@@ -44,10 +44,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         set { defaults.set(newValue.map(\.rawValue), forKey: "keys2") }
     }
 
+    private var customCodes: [Int64] {
+        get { (defaults.array(forKey: "customKeys") as? [Int] ?? []).map(Int64.init) }
+        set { defaults.set(newValue.map { Int($0) }, forKey: "customKeys") }
+    }
+    private var recordingKey = false
+
     // MARK: Launch
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         hotKey.enabledKeys = enabledKeys
+        hotKey.customCodes = Set(customCodes)
         hotKey.onPress = { [weak self] in self?.beginDictation() }
         hotKey.onRelease = { [weak self] in self?.endDictation() }
 
@@ -280,6 +287,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.state = enabledKeys.contains(key) ? .on : .off
             keysMenu.addItem(item)
         }
+        keysMenu.addItem(.separator())
+        for code in customCodes {
+            let item = NSMenuItem(title: "Hold " + KeyNames.name(for: code) + "  (click to remove)", action: #selector(removeCustomKey(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = Int(code)
+            item.state = .on
+            keysMenu.addItem(item)
+        }
+        let addItem = NSMenuItem(title: recordingKey ? "Press the key you want now…" : "Add my own key… (then press it)", action: #selector(recordCustomKey), keyEquivalent: "")
+        addItem.target = self
+        addItem.isEnabled = !recordingKey
+        keysMenu.addItem(addItem)
         keysItem.submenu = keysMenu
         menu.addItem(keysItem)
 
@@ -349,6 +368,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func selectLanguage(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let option = LanguageMode(rawValue: raw) else { return }
         mode = option
+        updateUI()
+    }
+
+    @objc private func recordCustomKey() {
+        guard hotKey.isRunning else {
+            hud.show("Allow Input Monitoring first, then try again")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in self?.hud.hide() }
+            return
+        }
+        recordingKey = true
+        hud.show("Press the key you want to hold for talking…")
+        hotKey.recorder = { [weak self] code in
+            guard let self else { return }
+            self.recordingKey = false
+            var codes = self.customCodes
+            if !codes.contains(code) { codes.append(code) }
+            self.customCodes = codes
+            self.hotKey.customCodes = Set(codes)
+            self.hud.show("Added: " + KeyNames.name(for: code))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.hud.hide() }
+            self.updateUI()
+        }
+        // give up after 10 seconds if nothing is pressed
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            guard let self, self.recordingKey else { return }
+            self.recordingKey = false
+            self.hotKey.recorder = nil
+            self.hud.hide()
+        }
+    }
+
+    @objc private func removeCustomKey(_ sender: NSMenuItem) {
+        let code = Int64(sender.tag)
+        let codes = customCodes.filter { $0 != code }
+        customCodes = codes
+        hotKey.customCodes = Set(codes)
         updateUI()
     }
 
