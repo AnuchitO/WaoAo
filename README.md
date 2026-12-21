@@ -75,6 +75,17 @@ Two plain text files in `~/Library/Application Support/WaoAo/` (open them from t
 
 Edits are picked up the next time you talk. The menu also has **Use Apple servers**, which can be more accurate for English but sends your audio to Apple.
 
+### It learns by itself
+
+You don't have to maintain anything. WaoAo:
+
+- reads app names and project folders on this Mac and uses them as recognition hints (stays on this Mac; menu toggle to turn off)
+- counts the words you dictate and gives the ones you use most priority
+- fixes sound-alike mistakes automatically, for example "kid hub" becomes "GitHub" (menu toggle to turn off)
+- keeps a practice list of words it was unsure about: menu > "Words I'm unsure about"
+
+Everything is stored in `~/Library/Application Support/WaoAo/`.
+
 ## Notes and limits
 
 * One language per recogniser, so a sentence that mixes Thai and English is best-effort. In Thai + English mode the app keeps whichever transcript scores higher, and types it after you let go.

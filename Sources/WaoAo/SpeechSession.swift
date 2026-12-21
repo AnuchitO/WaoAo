@@ -40,6 +40,9 @@ final class SpeechSession {
     var onPartial: ((String) -> Void)?
     /// Diagnostics shown in the app's menu.
     var onDebug: ((String) -> Void)?
+    /// Word-by-word recogniser confidence for the final text (0 means unknown).
+    var onConfidence: (([(String, Float)]) -> Void)?
+    private var finalSegments: [SFTranscriptionSegment] = []
     /// Microphone loudness 0...1, delivered on the main queue (drives the ripple).
     var onLevel: ((Float) -> Void)?
     private var bufferCount = 0
@@ -140,6 +143,7 @@ final class SpeechSession {
         finished = true
         self.completion = nil
         let text = pickBest().map { Vocabulary.shared.apply($0) }
+        onConfidence?(finalSegments.map { ($0.substring, $0.confidence) })
         onDebug?("finished: \(bufferCount) audio buffers, text: \(text ?? "none")")
         lanes.forEach { $0.task?.cancel() }
         completion(text)
@@ -148,6 +152,7 @@ final class SpeechSession {
     /// With two languages running, keep the transcript the recogniser trusts more.
     private func pickBest() -> String? {
         var bestText: String?
+        var bestSegments: [SFTranscriptionSegment] = []
         var bestScore = -1.0
         for lane in lanes {
             guard let transcription = lane.best?.bestTranscription else { continue }
@@ -162,8 +167,10 @@ final class SpeechSession {
             if score > bestScore {
                 bestScore = score
                 bestText = text
+                bestSegments = segments
             }
         }
+        finalSegments = bestSegments
         return bestText
     }
 }

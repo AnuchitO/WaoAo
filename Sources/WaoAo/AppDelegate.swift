@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         launchedWithAccessibility = AXIsProcessTrusted()
         requestPermissions()
+        AutoLearn.shared.refreshHarvest()
         startHotKeyWhenPossible()
         // macOS only applies a newly granted Accessibility permission to a fresh launch,
         // so restart ourselves as soon as it is switched on.
@@ -117,6 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         typedSoFar = []
         newSession.onDebug = { [weak self] line in DispatchQueue.main.async { self?.debugLine = line } }
+        newSession.onConfidence = { AutoLearn.shared.recordConfidence($0) }
         newSession.onLevel = { [weak self] level in self?.hud.setLevel(level) }
         if liveTyping {
             newSession.onPartial = { [weak self] text in self?.applyLive(text) }
@@ -162,6 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 return
             }
             NSSound(named: "Pop")?.play()
+            AutoLearn.shared.recordUsage(of: text)
             if TextInserter.isAllowed {
                 if self.mode != .auto { self.applyLive(text) } else { TextInserter.type(text) }
                 self.typedSoFar = []
@@ -298,6 +301,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         serverItem.state = defaults.bool(forKey: "useServer") ? .on : .off
         serverItem.indentationLevel = 1
         menu.addItem(serverItem)
+        let phoneticItem = NSMenuItem(title: "Auto-fix sound-alike words (kid hub → GitHub)", action: #selector(togglePhonetic), keyEquivalent: "")
+        phoneticItem.target = self
+        phoneticItem.state = Vocabulary.shared.phoneticEnabled ? .on : .off
+        phoneticItem.indentationLevel = 1
+        menu.addItem(phoneticItem)
+        let learnItem = NSMenuItem(title: "Learn names from this Mac (apps, project folders)", action: #selector(toggleLearn), keyEquivalent: "")
+        learnItem.target = self
+        learnItem.state = AutoLearn.shared.learnFromMacEnabled ? .on : .off
+        learnItem.indentationLevel = 1
+        menu.addItem(learnItem)
+        let struggleItem = NSMenuItem(title: "Words I'm unsure about (practice list)…", action: #selector(openStruggle), keyEquivalent: "")
+        struggleItem.target = self
+        struggleItem.indentationLevel = 1
+        menu.addItem(struggleItem)
+        let learned = NSMenuItem(title: AutoLearn.shared.summary, action: nil, keyEquivalent: "")
+        learned.isEnabled = false
+        learned.indentationLevel = 1
+        menu.addItem(learned)
         menu.addItem(.separator())
 
         let permissionsItem = NSMenuItem(title: "Permissions", action: nil, keyEquivalent: "")
@@ -342,6 +363,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openWords() { NSWorkspace.shared.open(Vocabulary.shared.wordsURL) }
     @objc private func openCorrections() { NSWorkspace.shared.open(Vocabulary.shared.correctionsURL) }
+    @objc private func openStruggle() {
+        AutoLearn.shared.ensureStruggleReport()
+        NSWorkspace.shared.open(AutoLearn.shared.struggleReportURL)
+    }
+    @objc private func togglePhonetic() {
+        defaults.set(!Vocabulary.shared.phoneticEnabled, forKey: "phonetic")
+        updateUI()
+    }
+    @objc private func toggleLearn() {
+        defaults.set(!AutoLearn.shared.learnFromMacEnabled, forKey: "learnFromMac")
+        AutoLearn.shared.refreshHarvest()
+        updateUI()
+    }
     @objc private func toggleServer() {
         defaults.set(!defaults.bool(forKey: "useServer"), forKey: "useServer")
         updateUI()
