@@ -60,3 +60,8 @@ The Kinesis can't send the Globe/Fn key, so give it an ordinary key instead:
 * If a language has no on-device model, Apple's servers are used for that language.
 * Taps under 0.3 s are ignored, so an accidental Fn press does nothing.
 * Press and hold is the only mode (no toggle).
+
+## Icon
+
+The icon is a khaen (the bamboo mouth organ of Isan) drawn as a sound waveform, on indigo with a stepped mudmee (ikat) band.
+Source: `assets/icon.svg`. Regenerate it with `python3 assets/make_icon.py` (needs `rsvg-convert` and Pillow to rebuild the `.icns`).

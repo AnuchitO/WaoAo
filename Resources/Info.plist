@@ -8,6 +8,8 @@
     <string>WaoAo</string>
     <key>CFBundleDisplayName</key>
     <string>WaoAo</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleExecutable</key>
     <string>WaoAo</string>
     <key>CFBundlePackageType</key>
