@@ -66,6 +66,15 @@ An external keyboard usually can't send Fn/Globe, but **Right Option** works on 
 
 Open the menu and choose **Test: listen for 5 seconds**, or **Start dictating** and then **Stop and type**.
 
+## Your words and corrections
+
+Two plain text files in `~/Library/Application Support/WaoAo/` (open them from the menu under **My words**):
+
+* `my-words.txt`: words and phrases you say often, one per line. They nudge the recogniser toward your vocabulary.
+* `corrections.txt`: fixes for repeat mistakes, one per line, written as `what it heard => what you meant`, for example `kid hub => GitHub`. Matching ignores capitals and only matches whole words.
+
+Edits are picked up the next time you talk. The menu also has **Use Apple servers**, which can be more accurate for English but sends your audio to Apple.
+
 ## Notes and limits
 
 * One language per recogniser, so a sentence that mixes Thai and English is best-effort. In Thai + English mode the app keeps whichever transcript scores higher, and types it after you let go.

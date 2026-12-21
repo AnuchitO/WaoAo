@@ -60,7 +60,9 @@ final class SpeechSession {
             lane.request.shouldReportPartialResults = true
             lane.request.taskHint = .dictation
             lane.request.addsPunctuation = true
-            if recognizer.supportsOnDeviceRecognition {
+            lane.request.contextualStrings = Vocabulary.shared.contextual
+            let preferServer = UserDefaults.standard.bool(forKey: "useServer")
+            if recognizer.supportsOnDeviceRecognition && !preferServer {
                 lane.request.requiresOnDeviceRecognition = true
             } else {
                 usedServer = true
@@ -71,7 +73,7 @@ final class SpeechSession {
                     if let result {
                         lane.best = result
                         if self.lanes.count == 1, !self.finished {
-                            self.onPartial?(result.bestTranscription.formattedString)
+                            self.onPartial?(Vocabulary.shared.apply(result.bestTranscription.formattedString))
                         }
                     }
                     if let error { self.onDebug?("recognizer error: \(error.localizedDescription)") }
@@ -137,7 +139,7 @@ final class SpeechSession {
         guard !finished, let completion else { return }
         finished = true
         self.completion = nil
-        let text = pickBest()
+        let text = pickBest().map { Vocabulary.shared.apply($0) }
         onDebug?("finished: \(bufferCount) audio buffers, text: \(text ?? "none")")
         lanes.forEach { $0.task?.cancel() }
         completion(text)

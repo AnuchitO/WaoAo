@@ -104,6 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
 
+        Vocabulary.shared.reload()   // pick up edits to your word lists
         let newSession = SpeechSession()
         do {
             try newSession.start(mode: mode)
@@ -281,6 +282,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
+        let wordsHeader = NSMenuItem(title: "My words", action: nil, keyEquivalent: "")
+        wordsHeader.isEnabled = false
+        menu.addItem(wordsHeader)
+        let editWords = NSMenuItem(title: "Edit my words…", action: #selector(openWords), keyEquivalent: "")
+        editWords.target = self
+        editWords.indentationLevel = 1
+        menu.addItem(editWords)
+        let editFixes = NSMenuItem(title: "Edit corrections (heard => meant)…", action: #selector(openCorrections), keyEquivalent: "")
+        editFixes.target = self
+        editFixes.indentationLevel = 1
+        menu.addItem(editFixes)
+        let serverItem = NSMenuItem(title: "Use Apple servers (more accurate, audio leaves this Mac)", action: #selector(toggleServer), keyEquivalent: "")
+        serverItem.target = self
+        serverItem.state = defaults.bool(forKey: "useServer") ? .on : .off
+        serverItem.indentationLevel = 1
+        menu.addItem(serverItem)
+        menu.addItem(.separator())
+
         let permissionsItem = NSMenuItem(title: "Permissions", action: nil, keyEquivalent: "")
         let permissionsMenu = NSMenu()
         for (title, anchor) in [
@@ -318,6 +337,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if keys.contains(key) { keys.remove(key) } else { keys.insert(key) }
         enabledKeys = keys
         hotKey.enabledKeys = keys
+        updateUI()
+    }
+
+    @objc private func openWords() { NSWorkspace.shared.open(Vocabulary.shared.wordsURL) }
+    @objc private func openCorrections() { NSWorkspace.shared.open(Vocabulary.shared.correctionsURL) }
+    @objc private func toggleServer() {
+        defaults.set(!defaults.bool(forKey: "useServer"), forKey: "useServer")
         updateUI()
     }
 
