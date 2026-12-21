@@ -63,5 +63,5 @@ The Kinesis can't send the Globe/Fn key, so give it an ordinary key instead:
 
 ## Icon
 
-A voice waveform in light-to-dark green, with a thin stepped zigzag along the base that echoes Isan ikat weaving.
-Source: `assets/icon.svg`. Regenerate it with `python3 assets/make_icon.py` (the PNG needs `rsvg-convert`, the `.icns` needs Pillow).
+A voice waveform in light-to-dark green. Seven chunky bars with soft depth for large sizes, and a simplified five-bar version for 16 and 32 px so it stays crisp in the menu and lists.
+Source: `assets/icon.svg` (large) and `assets/icon-small.svg` (small); `assets/make_icon.py` regenerates both.
