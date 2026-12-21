@@ -1,11 +1,23 @@
-# WaoAo
+<p align="center">
+  <img src="assets/icon-1024.png" alt="WaoAo icon" width="160">
+</p>
 
-A tiny macOS menu-bar app: hold a key, speak, let go, and the text is typed into whatever app
-you are using. Speech recognition is Apple's own (on-device when macOS supports the language).
+<h1 align="center">WaoAo</h1>
 
-* Talk keys: **Fn / Globe** on the MacBook, and **F13** (optional F14 / F15) for the Kinesis.
-* Languages: Thai, English, or Thai + English (both run, the more confident result wins).
-* No third-party packages. Needs macOS 13 or newer.
+<p align="center">
+  Hold a key, speak, let go. Your words are typed wherever your cursor is.<br>
+  A small hold-to-talk dictation app for the macOS menu bar.
+</p>
+
+## What it does
+
+* **Hold to talk.** Hold a talk key and speak. Text types live into the focused app, and stops when you release the key.
+* **Apple speech, on device.** Uses Apple's own speech recognition (on-device where macOS supports the language). No third-party packages.
+* **Thai and English.** Pick Thai or English for live typing, or Thai + English to type after you let go.
+* **Talk keys:** **Fn / Globe** and **Right Option** by default. Right Command, Right Control and F13 to F15 are optional, from the menu.
+* **A live waveform** shows while the mic is open.
+
+Needs macOS 13 or newer.
 
 ## Build and run
 
@@ -18,11 +30,15 @@ chmod +x build_app.sh
 open build/WaoAo.app
 ```
 
-Optional: `cp -R build/WaoAo.app /Applications/` and run it from there.
+To install it, copy it to Applications and always open that copy:
+
+```bash
+cp -R build/WaoAo.app /Applications/
+```
 
 ## First-run permissions
 
-macOS will ask for these. Each can also be opened from the app's menu-bar icon > Permissions.
+macOS asks for these. You can also open each one from the menu-bar icon > Permissions.
 
 | Permission | Why |
 | --- | --- |
@@ -31,37 +47,33 @@ macOS will ask for these. Each can also be opened from the app's menu-bar icon >
 | Input Monitoring | to notice the talk key being held |
 | Accessibility | to type the text into other apps |
 
-Without Accessibility the text is copied to the clipboard instead (paste with Cmd+V).
-After granting Input Monitoring, the app starts listening within a couple of seconds.
+Without Accessibility the text is copied to the clipboard instead (paste with Cmd+V). The menu shows whether Accessibility is allowed. After you switch it on, the app restarts itself.
 
-The app is signed ad-hoc, so macOS may ask again after you rebuild. If a permission looks
-granted but doesn't work, remove "WaoAo" from that list, add it again, and relaunch.
+Rebuilds are signed with a fixed identity (an Apple Development certificate if you have one, otherwise an ad-hoc signature tied to the bundle id), so macOS should keep your permissions across builds. If a permission looks granted but doesn't work, remove WaoAo from that list, add it again, and relaunch.
 
 ## Stop the built-in Globe behaviour clashing
 
-The app only listens; it cannot stop macOS reacting to the Globe key.
+The app only listens. It cannot stop macOS reacting to the Globe key.
 
 * System Settings > Keyboard > "Press 🌐 key to" > **Do Nothing**.
-* System Settings > Keyboard > Dictation: turn Dictation off, or change its shortcut so
-  "Press 🌐 Twice" is no longer used.
+* System Settings > Keyboard > Dictation: turn Dictation off, or move its shortcut off "Press 🌐 Twice".
 
-## Kinesis Advantage360 Pro
+## External keyboards (for example Kinesis Advantage360 Pro)
 
-The Kinesis can't send the Globe/Fn key, so give it an ordinary key instead:
+An external keyboard usually can't send Fn/Globe, but **Right Option** works on any keyboard with no setup. If you would rather use a dedicated key, assign **F13** to it (on the Kinesis, in Clique: Basic Actions > Function > F13) and tick "Hold F13" under Talk keys in the menu.
 
-1. Unlock the keyboard in Clique (hold Mod and tap the key where Escape normally sits).
-2. Select a key, then Basic Actions > Function > **F13**, Apply, then Save.
-3. Hold that key and talk. F13 is enabled in the app by default.
+## Try it without a hotkey
+
+Open the menu and choose **Test: listen for 5 seconds**, or **Start dictating** and then **Stop and type**.
 
 ## Notes and limits
 
-* One language per recogniser: a single sentence mixing Thai and English is best-effort.
-  In auto mode the app keeps whichever language's transcript scores higher.
+* One language per recogniser, so a sentence that mixes Thai and English is best-effort. In Thai + English mode the app keeps whichever transcript scores higher, and types it after you let go.
 * If a language has no on-device model, Apple's servers are used for that language.
-* Taps under 0.3 s are ignored, so an accidental Fn press does nothing.
+* Taps under 0.3 s are ignored, so an accidental key press does nothing.
 * Press and hold is the only mode (no toggle).
 
 ## Icon
 
-A voice waveform in light-to-dark green. Seven chunky bars with soft depth for large sizes, and a simplified five-bar version for 16 and 32 px so it stays crisp in the menu and lists.
-Source: `assets/icon.svg` (large) and `assets/icon-small.svg` (small); `assets/make_icon.py` regenerates both.
+A voice waveform in light-to-dark green: seven chunky bars with soft depth for large sizes, and a simplified five-bar version for 16 and 32 px so it stays crisp in menus and lists.
+Source: `assets/icon.svg` (large) and `assets/icon-small.svg` (small). `assets/make_icon.py` regenerates both.
